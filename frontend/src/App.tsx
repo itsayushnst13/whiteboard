@@ -30,7 +30,7 @@ function BoardRoute() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'forbidden' | 'not-found' | 'error'>('loading')
 
   useEffect(() => {
-    if (!boardId || !/^[a-f\d]{24}$/i.test(boardId)) {
+    if (!boardId || !(/^[a-f\d]{24}$/i.test(boardId) || /^\d+$/.test(boardId))) {
       setStatus('not-found')
       return
     }
