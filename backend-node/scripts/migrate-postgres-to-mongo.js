@@ -37,7 +37,7 @@ async function main() {
 
     const usersByLegacyId = new Map()
     for (const row of usersResult.rows) {
-      const [user] = await User.findOneAndUpdate(
+      const user = await User.findOneAndUpdate(
         { legacy_id: Number(row.id) },
         {
           $set: {
