@@ -9,30 +9,19 @@ import { TopBar } from './TopBar'
 import type { BoardRole } from '../../boards/lib/types'
 
 function BoardLoading() {
-  return (
-    <div className="flex h-screen w-screen items-center justify-center bg-neutral-50 text-sm text-neutral-400">
-      Connecting to board…
-    </div>
-  )
+  return <div className="flex h-screen w-screen items-center justify-center bg-neutral-50 text-sm text-neutral-400">Connecting to board…</div>
 }
 
 interface BoardPageProps {
   roomId: string
-  boardId: number
+  boardId: string
   boardName: string
   role: BoardRole
   accountName?: string | null
   onRenameBoard: (name: string) => Promise<void>
 }
 
-export function BoardPage({
-  roomId,
-  boardId,
-  boardName,
-  role,
-  accountName,
-  onRenameBoard,
-}: BoardPageProps) {
+export function BoardPage({ roomId, boardId, boardName, role, accountName, onRenameBoard }: BoardPageProps) {
   const exportRef = useRef<BoardHandle | null>(null)
   const readOnly = role === 'viewer'
 
@@ -40,26 +29,12 @@ export function BoardPage({
     <ErrorBoundary>
       <RoomProvider
         id={roomId}
-        initialPresence={{
-          cursor: null,
-          selectedTool: 'select',
-          selectedShapeId: null,
-          name: getInitialName(accountName),
-          color: getStoredColor(),
-        }}
-        initialStorage={{
-          shapes: new LiveMap(),
-        }}
+        initialPresence={{ cursor: null, selectedTool: 'select', selectedShapeId: null, name: getInitialName(accountName), color: getStoredColor() }}
+        initialStorage={{ shapes: new LiveMap() }}
       >
         <ClientSideSuspense fallback={<BoardLoading />}>
           <div className="relative h-screen w-screen overflow-hidden">
-            <TopBar
-              boardId={boardId}
-              boardName={boardName}
-              role={role}
-              onRenameBoard={onRenameBoard}
-              exportRef={exportRef}
-            />
+            <TopBar boardId={boardId} boardName={boardName} role={role} onRenameBoard={onRenameBoard} exportRef={exportRef} />
             <Board exportRef={exportRef} readOnly={readOnly} />
           </div>
         </ClientSideSuspense>
