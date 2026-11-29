@@ -30,7 +30,7 @@ function initials(name: string) {
 }
 
 interface ShareDialogProps {
-  boardId: number
+  boardId: string
   role: BoardRole
   onClose: () => void
 }
@@ -96,7 +96,7 @@ export function ShareDialog({ boardId, role, onClose }: ShareDialogProps) {
     }
   }
 
-  async function handleRoleChange(userId: number, newRole: ShareableRole) {
+  async function handleRoleChange(userId: string, newRole: ShareableRole) {
     const previous = collaborators
     setCollaborators((prev) =>
       prev ? prev.map((c) => (c.user_id === userId ? { ...c, role: newRole } : c)) : prev,
@@ -111,7 +111,7 @@ export function ShareDialog({ boardId, role, onClose }: ShareDialogProps) {
     }
   }
 
-  async function handleRemove(userId: number) {
+  async function handleRemove(userId: string) {
     const previous = collaborators
     setCollaborators((prev) => (prev ? prev.filter((c) => c.user_id !== userId) : prev))
     try {
