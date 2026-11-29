@@ -48,8 +48,8 @@ Every API response uses the same `{ success, data, error, meta }` envelope used 
 
 ## Important migration notes
 
-- MongoDB IDs are ObjectIds, not the old sequential PostgreSQL integers. Existing browser URLs containing old numeric board IDs and tokens from the old backend will not automatically work with this new API.
-- Export/backup PostgreSQL data before switching production traffic. This starter does not migrate existing user passwords or boards automatically.
+- MongoDB IDs are ObjectIds. The migration script preserves PostgreSQL numeric IDs as `legacy_id`; numeric board URLs and compatible legacy JWT sessions can be resolved during the transition.
+- Back up PostgreSQL and rehearse the importer against staging before production cutover. The importer copies existing users, password hashes, boards, and collaborator rows; it does not delete PostgreSQL data.
 - Liveblocks remains the real-time source for canvas shapes and presence. The Node API stores user accounts, board metadata and collaborator roles; it does not replace Liveblocks.
 - Do not remove the old Python backend until the new backend has been tested and the data migration decision has been made.
 
