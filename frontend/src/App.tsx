@@ -26,15 +26,11 @@ function AccessDenied({ message }: { message: string }) {
 function BoardRoute() {
   const { boardId } = useParams<{ boardId: string }>()
   const { user } = useAuth()
-
   const [board, setBoard] = useState<BoardSummary | null>(null)
-  // 'loading' | 'ready' | 'forbidden' | 'not-found' | 'error'
-  const [status, setStatus] = useState<'loading' | 'ready' | 'forbidden' | 'not-found' | 'error'>(
-    'loading',
-  )
+  const [status, setStatus] = useState<'loading' | 'ready' | 'forbidden' | 'not-found' | 'error'>('loading')
 
   useEffect(() => {
-    if (!boardId || Number.isNaN(Number(boardId))) {
+    if (!boardId || !/^[a-f\d]{24}$/i.test(boardId)) {
       setStatus('not-found')
       return
     }
@@ -53,35 +49,20 @@ function BoardRoute() {
         else if (err instanceof ApiError && err.status === 404) setStatus('not-found')
         else setStatus('error')
       })
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [boardId])
 
-  const handleRename = useCallback(
-    async (name: string) => {
-      if (!board) return
-      await api.patch<BoardSummary>(`/boards/${board.id}`, { name })
-      setBoard((prev) => (prev ? { ...prev, name } : prev))
-    },
-    [board],
-  )
+  const handleRename = useCallback(async (name: string) => {
+    if (!board) return
+    await api.patch<BoardSummary>(`/boards/${board.id}`, { name })
+    setBoard((prev) => (prev ? { ...prev, name } : prev))
+  }, [board])
 
-  if (status === 'forbidden') {
-    return <AccessDenied message="You don't have access to this board." />
-  }
-  if (status === 'not-found') {
-    return <AccessDenied message="This board doesn't exist." />
-  }
-  if (status === 'error') {
-    return <AccessDenied message="Couldn't load this board — check your connection and try again." />
-  }
+  if (status === 'forbidden') return <AccessDenied message="You don't have access to this board." />
+  if (status === 'not-found') return <AccessDenied message="This board doesn't exist." />
+  if (status === 'error') return <AccessDenied message="Couldn't load this board — check your connection and try again." />
   if (status === 'loading' || !board) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-neutral-50 text-sm text-neutral-400">
-        Loading board…
-      </div>
-    )
+    return <div className="flex h-screen w-screen items-center justify-center bg-neutral-50 text-sm text-neutral-400">Loading board…</div>
   }
 
   return (
@@ -103,22 +84,8 @@ function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
-          <Route
-            path="/boards"
-            element={
-              <ProtectedRoute>
-                <BoardsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/board/:boardId"
-            element={
-              <ProtectedRoute>
-                <BoardRoute />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/boards" element={<ProtectedRoute><BoardsPage /></ProtectedRoute>} />
+          <Route path="/board/:boardId" element={<ProtectedRoute><BoardRoute /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/boards" replace />} />
         </Routes>
       </BrowserRouter>
