@@ -17,11 +17,7 @@ function RoleBadge({ role }: { role: BoardRole }) {
     viewer: 'bg-neutral-100 text-neutral-500',
   }
   const label: Record<BoardRole, string> = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' }
-  return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${styles[role]}`}>
-      {label[role]}
-    </span>
-  )
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${styles[role]}`}>{label[role]}</span>
 }
 
 export function BoardsPage() {
@@ -31,26 +27,17 @@ export function BoardsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [editingValue, setEditingValue] = useState('')
   const renameInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let cancelled = false
-    api
-      .get<BoardSummary[]>('/boards')
-      .then((data) => {
-        if (!cancelled) setBoards(data)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Failed to load boards.')
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
+    api.get<BoardSummary[]>('/boards')
+      .then((data) => { if (!cancelled) setBoards(data) })
+      .catch((err) => { if (!cancelled) setError(err instanceof ApiError ? err.message : 'Failed to load boards.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -72,13 +59,12 @@ export function BoardsPage() {
     }
   }
 
-  async function handleDeleteBoard(boardId: number) {
+  async function handleDeleteBoard(boardId: string) {
     if (!window.confirm('Delete this board? This cannot be undone.')) return
     const previous = boards
     setBoards((current) => current.filter((b) => b.id !== boardId))
-    try {
-      await api.delete(`/boards/${boardId}`)
-    } catch (err) {
+    try { await api.delete(`/boards/${boardId}`) }
+    catch (err) {
       setBoards(previous)
       setError(err instanceof ApiError ? err.message : 'Failed to delete board.')
     }
@@ -89,17 +75,15 @@ export function BoardsPage() {
     setEditingValue(board.name)
   }
 
-  async function commitRename(boardId: number) {
+  async function commitRename(boardId: string) {
     const name = editingValue.trim()
     setEditingId(null)
     const board = boards.find((b) => b.id === boardId)
     if (!board || !name || name === board.name) return
-
     const previous = boards
     setBoards((current) => current.map((b) => (b.id === boardId ? { ...b, name } : b)))
-    try {
-      await api.patch<BoardSummary>(`/boards/${boardId}`, { name })
-    } catch (err) {
+    try { await api.patch<BoardSummary>(`/boards/${boardId}`, { name }) }
+    catch (err) {
       setBoards(previous)
       setError(err instanceof ApiError ? err.message : 'Failed to rename board.')
     }
@@ -108,18 +92,11 @@ export function BoardsPage() {
   const owned = boards.filter((b) => b.role === 'owner')
   const shared = boards.filter((b) => b.role !== 'owner')
 
-  // A plain render helper, deliberately *not* a nested component: declaring
-  // a component inside this one would give it a new type identity on every
-  // render, so React would unmount and remount the whole list each time —
-  // which made the rename input lose focus after every keystroke.
   function renderBoardList(list: BoardSummary[], allowManage: boolean) {
     return (
       <ul className="flex flex-col gap-2">
         {list.map((board) => (
-          <li
-            key={board.id}
-            className="group flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 hover:border-blue-300 hover:shadow-sm"
-          >
+          <li key={board.id} className="group flex items-center justify-between rounded-xl border border-neutral-200 bg-white px-4 py-3 hover:border-blue-300 hover:shadow-sm">
             {editingId === board.id ? (
               <input
                 ref={renameInputRef}
@@ -141,23 +118,10 @@ export function BoardsPage() {
                 <RoleBadge role={board.role} />
               </button>
             )}
-
             {allowManage && (
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                <button
-                  onClick={() => startRenaming(board)}
-                  title="Rename board"
-                  className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-                >
-                  <Pencil size={16} />
-                </button>
-                <button
-                  onClick={() => handleDeleteBoard(board.id)}
-                  title="Delete board"
-                  className="rounded-lg p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 size={16} />
-                </button>
+                <button onClick={() => startRenaming(board)} title="Rename board" className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"><Pencil size={16} /></button>
+                <button onClick={() => handleDeleteBoard(board.id)} title="Delete board" className="rounded-lg p-2 text-neutral-400 hover:bg-red-50 hover:text-red-600"><Trash2 size={16} /></button>
               </div>
             )}
           </li>
@@ -170,60 +134,26 @@ export function BoardsPage() {
     <div className="min-h-screen bg-neutral-50">
       <div className="flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-            <PenLine size={18} />
-          </div>
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white"><PenLine size={18} /></div>
           <span className="text-lg font-semibold text-neutral-800">SyncBoard</span>
         </div>
         <div className="flex items-center gap-3 text-sm text-neutral-600">
           <span>{user?.display_name}</span>
-          <button
-            onClick={logout}
-            title="Log out"
-            className="flex items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-neutral-100"
-          >
-            <LogOut size={16} />
-          </button>
+          <button onClick={logout} title="Log out" className="flex items-center gap-1 rounded-lg px-2 py-1.5 hover:bg-neutral-100"><LogOut size={16} /></button>
         </div>
       </div>
-
       <div className="mx-auto max-w-3xl px-6 py-10">
         <div className="mb-6 flex items-center justify-between">
           <h1 className="text-xl font-semibold text-neutral-900">Owned boards</h1>
-          <button
-            onClick={handleCreateBoard}
-            disabled={creating}
-            className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            <Plus size={16} />
-            New board
-          </button>
+          <button onClick={handleCreateBoard} disabled={creating} className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"><Plus size={16} />New board</button>
         </div>
-
         {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
-
-        {loading ? (
-          <p className="text-sm text-neutral-400">Loading…</p>
-        ) : owned.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center">
-            <p className="text-sm text-neutral-500">No boards yet — create your first one.</p>
-          </div>
-        ) : (
-          renderBoardList(owned, true)
-        )}
-
-        <div className="mb-4 mt-10 flex items-center gap-2">
-          <Users size={18} className="text-neutral-400" />
-          <h2 className="text-xl font-semibold text-neutral-900">Shared with me</h2>
-        </div>
-
-        {!loading && shared.length === 0 ? (
-          <p className="text-sm text-neutral-400">
-            Boards someone else invites you to will show up here.
-          </p>
-        ) : (
-          !loading && renderBoardList(shared, false)
-        )}
+        {loading ? <p className="text-sm text-neutral-400">Loading…</p>
+          : owned.length === 0 ? <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-16 text-center"><p className="text-sm text-neutral-500">No boards yet — create your first one.</p></div>
+          : renderBoardList(owned, true)}
+        <div className="mb-4 mt-10 flex items-center gap-2"><Users size={18} className="text-neutral-400" /><h2 className="text-xl font-semibold text-neutral-900">Shared with me</h2></div>
+        {!loading && shared.length === 0 ? <p className="text-sm text-neutral-400">Boards someone else invites you to will show up here.</p>
+          : !loading && renderBoardList(shared, false)}
       </div>
     </div>
   )
