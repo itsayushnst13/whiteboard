@@ -1,1 +1,1 @@
-import { app } from './server-entry.js'
+import './server-entry.js'
