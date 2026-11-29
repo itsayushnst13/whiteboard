@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import { nanoid } from 'nanoid'
+import { randomBytes } from 'node:crypto'
 
 const collaboratorSchema = new mongoose.Schema(
   {
@@ -12,7 +12,7 @@ const collaboratorSchema = new mongoose.Schema(
 
 const boardSchema = new mongoose.Schema(
   {
-    room_id: { type: String, unique: true, default: () => nanoid(12) },
+    room_id: { type: String, unique: true, default: () => randomBytes(9).toString('base64url') },
     name: { type: String, required: true, trim: true, maxlength: 200, default: 'Untitled board' },
     owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     collaborators: { type: [collaboratorSchema], default: [] },
