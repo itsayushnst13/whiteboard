@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { Router } from 'express'
 import mongoose from 'mongoose'
 import { success } from '../utils/response.js'
@@ -12,10 +13,12 @@ router.get('/liveness', (_req, res) => success(res, {
 router.get('/readiness', (_req, res) => {
   const ready = mongoose.connection.readyState === 1
   return res.status(ready ? 200 : 503).json({
-    success: ready, data: { status: ready ? 'ready' : 'not_ready', components: {
+    success: ready,
+    data: { status: ready ? 'ready' : 'not_ready', components: {
       mongodb: { status: ready ? 'connected' : 'disconnected' },
-    } }, error: ready ? null : { code: 'NOT_READY', message: 'MongoDB is unavailable' },
-    meta: { request_id: crypto.randomUUID(), timestamp: new Date().toISOString() },
+    } },
+    error: ready ? null : { code: 'NOT_READY', message: 'MongoDB is unavailable' },
+    meta: { request_id: randomUUID(), timestamp: new Date().toISOString() },
   })
 })
 
