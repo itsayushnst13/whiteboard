@@ -48,7 +48,7 @@ async function main() {
             created_at: toDate(row.created_at),
           },
         },
-        { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true },
+        { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true, timestamps: false },
       ).select('+passwordHash')
       usersByLegacyId.set(Number(row.id), user)
     }
@@ -97,7 +97,7 @@ async function main() {
 
     for (const [legacyBoardId, board] of boardsByLegacyId) {
       board.collaborators = collaboratorsByBoard.get(legacyBoardId) || []
-      await board.save()
+      await board.save({ timestamps: false })
     }
 
     await client.query('COMMIT')
