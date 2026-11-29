@@ -8,13 +8,17 @@ import { success, failure, asyncHandler } from '../utils/response.js'
 const router = Router()
 router.use(requireAuth)
 
-const idIsValid = (id) => mongoose.isValidObjectId(id)
+const boardQuery = (id) => {
+  if (/^\d+$/.test(id)) return { legacy_id: Number(id) }
+  return mongoose.isValidObjectId(id) ? { _id: id } : null
+}
 const roleFor = (board, userId) => {
   if (board.owner.equals(userId)) return 'owner'
   return board.collaborators.find((item) => item.user.equals(userId))?.role || null
 }
 const boardView = (board, userId) => ({
   id: board.id,
+  legacy_id: board.legacy_id ?? null,
   room_id: board.room_id,
   name: board.name,
   owner_id: board.owner.toString(),
@@ -24,11 +28,8 @@ const boardView = (board, userId) => ({
 })
 
 async function accessibleBoard(boardId, userId, res) {
-  if (!idIsValid(boardId)) {
-    failure(res, 404, 'NOT_FOUND', 'Board not found')
-    return null
-  }
-  const board = await Board.findById(boardId)
+  const query = boardQuery(boardId)
+  const board = query ? await Board.findOne(query) : null
   if (!board) {
     failure(res, 404, 'NOT_FOUND', 'Board not found')
     return null
@@ -85,7 +86,6 @@ async function invite(req, res) {
   const board = await accessibleBoard(req.params.boardId, req.user._id, res)
   if (!board) return
   if (roleFor(board, req.user._id) !== 'owner') return failure(res, 403, 'FORBIDDEN', 'Only the board owner can do this')
-
   const { email, role = 'editor' } = req.body || {}
   if (typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email) || !['editor', 'viewer'].includes(role)) {
     return failure(res, 422, 'VALIDATION_ERROR', 'Provide a valid email and role (editor or viewer)')
@@ -93,20 +93,12 @@ async function invite(req, res) {
   const target = await User.findOne({ email: email.trim().toLowerCase() })
   if (!target) return failure(res, 404, 'NOT_FOUND', 'No account found with that email — ask them to sign up first')
   if (target.id === req.user.id) return failure(res, 409, 'CONFLICT', 'You already own this board')
-
   const existing = board.collaborators.find((item) => item.user.equals(target._id))
   if (existing) existing.role = role
   else board.collaborators.push({ user: target._id, role })
   await board.save()
-
   const collaborator = board.collaborators.find((item) => item.user.equals(target._id))
-  return success(res, {
-    user_id: target.id,
-    email: target.email,
-    display_name: target.displayName,
-    role: collaborator.role,
-    created_at: collaborator.created_at,
-  }, 201)
+  return success(res, { user_id: target.id, email: target.email, display_name: target.displayName, role: collaborator.role, created_at: collaborator.created_at }, 201)
 }
 
 router.post('/:boardId/share', asyncHandler(invite))
@@ -119,10 +111,7 @@ router.get('/:boardId/collaborators', asyncHandler(async (req, res) => {
   const byId = new Map(users.map((user) => [user.id, user]))
   const data = board.collaborators.flatMap((item) => {
     const user = byId.get(item.user.toString())
-    return user ? [{
-      user_id: user.id, email: user.email, display_name: user.displayName,
-      role: item.role, created_at: item.created_at,
-    }] : []
+    return user ? [{ user_id: user.id, email: user.email, display_name: user.displayName, role: item.role, created_at: item.created_at }] : []
   })
   return success(res, data)
 }))
@@ -131,9 +120,14 @@ router.delete('/:boardId/collaborators/:userId', asyncHandler(async (req, res) =
   const board = await accessibleBoard(req.params.boardId, req.user._id, res)
   if (!board) return
   if (roleFor(board, req.user._id) !== 'owner') return failure(res, 403, 'FORBIDDEN', 'Only the board owner can do this')
-  if (!idIsValid(req.params.userId)) return failure(res, 404, 'NOT_FOUND', "That person isn't a collaborator on this board")
+  const target = /^\d+$/.test(req.params.userId)
+    ? { legacy_id: Number(req.params.userId) }
+    : mongoose.isValidObjectId(req.params.userId) ? { _id: req.params.userId } : null
+  if (!target) return failure(res, 404, 'NOT_FOUND', "That person isn't a collaborator on this board")
+  const user = await User.findOne(target)
+  if (!user) return failure(res, 404, 'NOT_FOUND', "That person isn't a collaborator on this board")
   const before = board.collaborators.length
-  board.collaborators = board.collaborators.filter((item) => !item.user.equals(req.params.userId))
+  board.collaborators = board.collaborators.filter((item) => !item.user.equals(user._id))
   if (board.collaborators.length === before) return failure(res, 404, 'NOT_FOUND', "That person isn't a collaborator on this board")
   await board.save()
   return success(res, null)
